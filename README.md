@@ -1,8 +1,44 @@
 # certifieddata-public
 
-Developer toolkit for [CertifiedData.io](https://certifieddata.io) — a
-three-step workflow to move from raw data to certified synthetic data to
-independent verification.
+Developer toolkit for [CertifiedData.io](https://certifieddata.io): detect PII locally, certify data, and verify certificates independently, with no account needed to verify.
+
+## Start here
+
+| I want to... | Go to |
+|---|---|
+| Certify a file or manifest in CI | the [CertifiedData Certify GitHub Action](https://github.com/certifieddata/certifieddata-manifest-examples) (`uses: certifieddata/certifieddata-manifest-examples@v1`) |
+| Verify a certificate in the browser | the [public verifier](https://certifieddata.io/verify) |
+| Verify a certificate offline | `npx --package @certifieddata/verify cd-verify <certificate-id>` (see [Verify a certificate](#verify-a-certificate)) |
+| Try it free | [First dataset certificate free, public verification free, 3 notarizations, Evidence Gap Check](https://certifieddata.io/pricing) |
+| Read the docs | [`docs/`](docs/) in this repo and the [OpenAPI spec](https://certifieddata.io/openapi.json) |
+| Map the EU AI Act to evidence | [certifieddata-eu-ai-act-mapping](https://github.com/certifieddata/certifieddata-eu-ai-act-mapping) |
+| Follow AI governance news | [Synthetic Data News](https://syntheticdatanews.com) and its [EU AI Act guide](https://syntheticdatanews.com/ai-governance/eu-ai-act) |
+| Get audit-ready evidence for one AI workflow | the [Evidence Pack](https://certifieddata.io/evidence-pack) ($2,500 fixed fee) |
+
+Certify a file in a workflow in three lines:
+
+```yaml
+- uses: certifieddata/certifieddata-manifest-examples@v1
+  id: certify
+  with:
+    file: manifest.json
+```
+
+The step outputs `certificate-id` and `verify-url`. A certificate is cryptographic evidence of content and time, not a regulatory certification.
+
+### Pricing at a glance
+
+Full details on [certifieddata.io/pricing](https://certifieddata.io/pricing).
+
+* **Free:** first dataset certificate, public verification, 3 notarizations, Evidence Gap Check
+* **Pay as you go:** $99 per additional certificate; $5 per notarization (5 for $15)
+* **Evidence Pack:** $2,500 fixed fee, delivered in 10 business days for one AI decision workflow
+* **Implementation Sprint:** $12,500 fixed fee, about 30 days, one workflow
+* **Evidence Ledger:** $499 per month
+
+---
+
+## Detect, hand off, verify
 
 ```bash
 # 1. Detect PII locally (no network)
