@@ -27,7 +27,7 @@
     "@certifieddata/verify": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^26.6.11",
     "typescript": "^5.4.0"
   },
   "keywords": ["certifieddata", "sdk", "certificate", "verify", "synthetic-data"],
