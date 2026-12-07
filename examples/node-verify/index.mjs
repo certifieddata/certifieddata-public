@@ -9,7 +9,9 @@
  *   CERT_ID=your-cert-uuid node index.mjs
  *
  * Or against a local fixture:
- *   node index.mjs --fixture
+ *   node index.mjs --fixture            (manifest.valid.json)
+ *   node index.mjs tampered             (any fixture name: valid, tampered,
+ *                                        bad_signature, missing_fields, wrong_alg)
  */
 
 import { readFileSync } from "node:fs";
@@ -18,7 +20,10 @@ import { fileURLToPath } from "node:url";
 import { verifyManifest, canonicalPayloadBytes } from "@certifieddata/verify";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const useFixture = process.argv.includes("--fixture");
+const FIXTURES = ["valid", "tampered", "bad_signature", "missing_fields", "wrong_alg"];
+const fixtureArg = process.argv.slice(2).find((a) => FIXTURES.includes(a));
+const useFixture = process.argv.includes("--fixture") || Boolean(fixtureArg);
+const fixtureName = fixtureArg ?? "valid";
 const BASE = "https://certifieddata.io";
 
 async function verifyLive(certId) {
@@ -55,10 +60,10 @@ async function verifyLive(certId) {
 }
 
 async function verifyFromFixture() {
-  console.log("\nVerifying from local fixture...\n");
+  console.log(`\nVerifying from local fixture: manifest.${fixtureName}.json\n`);
   const fixturesDir = join(__dirname, "..", "fixtures");
   const keypair = JSON.parse(readFileSync(join(fixturesDir, "keypair.test.json"), "utf8"));
-  const envelope = JSON.parse(readFileSync(join(fixturesDir, "manifest.valid.json"), "utf8"));
+  const envelope = JSON.parse(readFileSync(join(fixturesDir, `manifest.${fixtureName}.json`), "utf8"));
   console.log("   key_id:", keypair.key_id);
   const result = await verifyManifest(envelope, keypair.public_key_pem, keypair.key_id);
   return { envelope, result };
@@ -73,7 +78,7 @@ async function main() {
     const certId = process.env.CERT_ID;
     if (!certId) {
       console.error("Usage: CERT_ID=<uuid> node index.mjs");
-      console.error("       node index.mjs --fixture   (uses local test fixtures)");
+      console.error("       node index.mjs --fixture | <fixture-name>   (" + FIXTURES.join(", ") + ")");
       process.exit(1);
     }
     ({ envelope, result } = await verifyLive(certId));
