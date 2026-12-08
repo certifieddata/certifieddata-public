@@ -15,7 +15,9 @@ Developer toolkit for [CertifiedData.io](https://certifieddata.io): detect PII l
 | Follow AI governance news | [Synthetic Data News](https://syntheticdatanews.com) and its [EU AI Act guide](https://syntheticdatanews.com/ai-governance/eu-ai-act) |
 | Get audit-ready evidence for one AI workflow | the [Evidence Pack](https://certifieddata.io/evidence-pack) ($2,500 fixed fee) |
 
-Certify a file in a workflow in three lines:
+Certify a file in a workflow in three lines. The Action is [available on GitHub Marketplace](https://github.com/marketplace/actions/certifieddata-certify).
+
+[![Available on GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-CertifiedData%20Certify-blue?logo=github)](https://github.com/marketplace/actions/certifieddata-certify)
 
 ```yaml
 - uses: certifieddata/certifieddata-manifest-examples@v1
