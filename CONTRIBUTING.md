@@ -93,7 +93,7 @@ We are unlikely to accept contributions that:
 
 ## Security issues
 
-Do not open a public issue for security vulnerabilities. Email **security@certifieddata.io** instead. See [SECURITY.md](./SECURITY.md).
+Do not open a public issue for security vulnerabilities. Use GitHub private vulnerability reporting (Security tab → "Report a vulnerability") or the contact form at https://certifieddata.io/contact (choose "Security") instead. See [SECURITY.md](./SECURITY.md).
 
 ---
 

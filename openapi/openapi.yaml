@@ -12,9 +12,9 @@ info:
     2. Fetch the public key from `/.well-known/signing-keys.json`
     3. Verify the Ed25519 signature using `@certifieddata/verify`
 
-    Canonicalization rule: `json-stable-stringify(stripUndefined(payload))` → UTF-8 bytes
+    Canonicalization rule: RFC 8785 (JCS) canonical JSON of `payload` → UTF-8 bytes
   contact:
-    email: support@certifieddata.io
+    url: https://certifieddata.io/contact
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT

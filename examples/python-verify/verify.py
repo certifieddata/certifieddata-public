@@ -22,6 +22,8 @@ Dependencies: pip install cryptography requests
 """
 
 import json
+
+import rfc8785
 import sys
 import os
 import base64
@@ -43,20 +45,11 @@ def strip_undefined(obj):
 
 def canonical_payload_bytes(payload: dict) -> bytes:
     """
-    Produce canonical UTF-8 bytes for a CertifiedData payload.
-
-    Mirrors server implementation:
-      json-stable-stringify(stripUndefined(payload)) → UTF-8 bytes
-
-    Python's json.dumps(sort_keys=True) produces the same output as
-    json-stable-stringify for all values in a standard cert.v1 payload.
+    Canonical UTF-8 bytes for a CertifiedData payload: RFC 8785 (JCS),
+    exactly what the server signs. Nulls are kept, as JCS requires.
     """
-    cleaned = strip_undefined(payload)
-    canonical = json.dumps(cleaned, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return canonical.encode("utf-8")
+    return rfc8785.dumps(payload)
 
-
-# ── Ed25519 Verification ──────────────────────────────────────────────────────
 
 def verify_ed25519_pem(payload_bytes: bytes, signature_b64: str, public_key_pem: str) -> bool:
     """Verify Ed25519 signature using PEM public key."""

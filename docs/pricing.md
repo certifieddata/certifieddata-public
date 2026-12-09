@@ -19,7 +19,7 @@ your own machine, and do not require a CertifiedData.io account:
 | Package | What it does | Network calls |
 |---|---|---|
 | [`@certifieddata/pii-scan`](../packages/pii-scan/) | Scan CSV/JSON for likely PII | None |
-| [`@certifieddata/verify`](../packages/verify/) | Verify a signed manifest using a public key | None |
+| [`@certifieddata/verify`](https://github.com/certifieddata/verify) | Verify a signed manifest using a public key | None |
 | [`@certifieddata/cli`](../packages/cli/) `pii-scan` / `verify` subcommands | CLI wrappers for the above | None |
 | [`@certifieddata/schemas`](../packages/schemas/) | Shared type definitions | None |
 

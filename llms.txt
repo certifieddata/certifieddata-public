@@ -177,3 +177,12 @@ A signed certificate envelope looks like:
 - API docs: https://certifieddata.io/docs/api
 - OpenAPI: https://github.com/certifieddata/certifieddata-public/blob/main/openapi/openapi.yaml
 - npm: https://www.npmjs.com/org/certifieddata
+
+## Certified Dataset Record (CDR) v1
+
+- Spec: https://certifieddata.io/spec/cdr/v1 (mirror: spec/cdr-v1/README.md)
+- JSON Schema: https://certifieddata.io/spec/cdr/v1/schema.json
+- Croissant vocabulary: https://certifieddata.io/ns/cdr (namespace https://certifieddata.io/ns/cdr#)
+- Verify (npm): npx --package @certifieddata/verify cd-verify record.cdr.json --dir ./data
+- Verify (Python): pip install certifieddata-verify; cdr-verify record.cdr.json --dir ./data
+

@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Email: **security@certifieddata.io**
+Report through: GitHub private vulnerability reporting (Security tab → "Report a vulnerability") or the contact form at https://certifieddata.io/contact (choose "Security")
 
 Please do not file public GitHub issues for security vulnerabilities.
 Include a description of the issue, reproduction steps, and potential impact.

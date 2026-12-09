@@ -96,3 +96,20 @@ jobs:
           python examples/python-verify/verify.py examples/fixtures/manifest.tampered.json examples/fixtures/keypair.test.json \
             && echo "FAIL: should have rejected" && exit 1 \
             || echo "PASS: tampered correctly rejected"
+
+  python-package:
+    name: Python verifier package
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    defaults:
+      run:
+        working-directory: python/certifieddata-verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e . pytest
+      - run: pytest -q tests
