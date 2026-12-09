@@ -7,7 +7,7 @@ name = "certifieddata-verify"
 version = "0.2.0"
 description = "Verify CertifiedData certificates, Certified Dataset Records (CDR v1) and Croissant files that carry one. Offline, RFC 8785 + Ed25519."
 readme = "README.md"
-license = "Apache-2.0"
+license = "MIT"
 requires-python = ">=3.9"
 authors = [{ name = "Certified Data LLC" }]
 keywords = ["certifieddata", "dataset", "verification", "croissant", "ed25519", "rfc8785", "provenance", "ai-governance"]

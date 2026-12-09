@@ -1,7 +1,7 @@
 # Certified Dataset Record (CDR) v1
 
 **Version 1.0, December 9, 2026.** Canonical page: https://certifieddata.io/spec/cdr/v1
-This file mirrors it. Text: CC BY 4.0. Schema, vectors and verifiers: Apache-2.0.
+This file mirrors it. Text: CC BY 4.0. Schema, vectors and verifiers: MIT.
 The key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 A CDR is a small signed file that says: these were the exact files of this dataset at this time, here is

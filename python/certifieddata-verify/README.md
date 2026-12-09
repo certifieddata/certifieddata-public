@@ -38,4 +38,4 @@ your files are byte-for-byte the ones recorded. It doesn't mean the data is accu
 anyone is compliant with a law.
 
 Questions: [contact form](https://certifieddata.io/contact) or [GitHub issues](https://github.com/certifieddata/certifieddata-public/issues).
-License: Apache-2.0.
+License: MIT.
