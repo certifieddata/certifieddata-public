@@ -102,5 +102,5 @@ The signing input is:
 json.dumps(strip_none(payload), sort_keys=True, separators=(",", ":"))
 ```
 
-This matches the server-side `json-stable-stringify(stripUndefined(payload))`.
+This uses RFC 8785 (JCS) via the `rfc8785` package, the same canonicalization the server signs with. For a maintained library, use [`certifieddata-verify`](../../python/certifieddata-verify/).
 Both produce alphabetically sorted keys at every level with no extra whitespace.

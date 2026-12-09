@@ -1,4 +1,4 @@
-import type { CertifiedDataManifestEnvelope, VerifyResult } from "@certifieddata/verify";
+import type { CertifiedDataManifestEnvelope, ManifestVerifyResult as VerifyResult } from "@certifieddata/verify";
 import { verifyManifest } from "@certifieddata/verify";
 import type {
   SigningKeysResponse,

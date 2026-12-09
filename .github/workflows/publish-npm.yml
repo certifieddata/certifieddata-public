@@ -1,0 +1,50 @@
+name: Publish npm packages
+
+# Publishes the packages that live in this repo, in dependency order.
+# The verifier (@certifieddata/verify) and @certifieddata/pii-scan publish from their own repos.
+#
+# Needs one repo secret, NPM_TOKEN: a granular npm automation token with
+# publish rights on the @certifieddata scope. After the first publish, each
+# package can be switched to npm trusted publishing (this workflow file) and
+# the token removed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Space-separated package folders to publish, in order"
+        default: "badge-types schemas sdk embed cli"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write   # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::error::NPM_TOKEN secret is not set"; exit 1; fi
+          for p in $PACKAGES; do
+            case "$p" in *[!a-z0-9-]*) echo "::error::bad package folder $p"; exit 1;; esac
+            name=$(node -p "require('./packages/$p/package.json').name")
+            ver=$(node -p "require('./packages/$p/package.json').version")
+            if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver already published, skipping"; continue; fi
+            (cd "packages/$p" && pnpm publish --access public --no-git-checks)
+          done

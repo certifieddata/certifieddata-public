@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@certifieddata/pii-scan": "workspace:*",
-    "@certifieddata/verify": "workspace:*",
+    "@certifieddata/verify": "^0.2.0",
     "@certifieddata/sdk": "workspace:*"
   },
   "devDependencies": {

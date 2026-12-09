@@ -7,6 +7,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## 2026-12-09
+
+- **One verifier.** The duplicate `packages/verify` is gone. `@certifieddata/sdk`, `@certifieddata/cli` and the
+  examples now use [`@certifieddata/verify`](https://github.com/certifieddata/verify) 0.2.0 from npm, which has
+  the manifest and bundle functions and uses RFC 8785, the canonicalization production signs with.
+- **Docs match production.** Canonicalization is RFC 8785 (JCS), not `json-stable-stringify`; the certificate
+  schema lists the real `cert.v2` fields (`artifact_hash`, issuer object, `certificate_type`).
+- **Certified Dataset Record v1** mirrored in [`spec/cdr-v1/`](spec/cdr-v1/) with the JSON Schema and test vectors,
+  including the Croissant extension.
+- **Python verifier** [`certifieddata-verify`](python/certifieddata-verify/) (CDR v1, Croissant, manifests) and
+  publish workflows for PyPI (trusted publishing) and the npm packages in this repo.
+
 ## [Unreleased]
 
 ### Added

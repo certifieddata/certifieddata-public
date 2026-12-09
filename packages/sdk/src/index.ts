@@ -13,5 +13,6 @@ export type {
   CertifiedDataManifestEnvelope,
   CertifiedDataCertPayload,
   CertifiedDataSignature,
-  VerifyResult,
+  ManifestVerifyResult as VerifyResult,
+  ManifestVerifyResult,
 } from "@certifieddata/verify";

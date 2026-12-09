@@ -34,7 +34,7 @@ import {
   verifyManifestFile,
   verifyBundleDirectory,
   verifyBundleZip,
-  type VerifyResult,
+  type ManifestVerifyResult as VerifyResult,
 } from "@certifieddata/verify";
 import { CertifiedDataClient } from "@certifieddata/sdk";
 

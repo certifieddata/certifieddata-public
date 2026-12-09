@@ -63,7 +63,8 @@ Independent Ed25519 verification — no API key required, no server trust requir
 | Package | Install | Description |
 |---------|---------|-------------|
 | [`@certifieddata/cli`](packages/cli/) | `npm i -g @certifieddata/cli` | Unified CLI — `pii-scan`, `generate` (handoff), `verify` |
-| [`@certifieddata/verify`](packages/verify/) | `npm i @certifieddata/verify` | Ed25519 signature verification + payload canonicalization + offline bundle verification |
+| [`@certifieddata/verify`](https://github.com/certifieddata/verify) | `npm i @certifieddata/verify` | The reference verifier: certificates, receipts, Certified Dataset Records, Croissant files, offline bundles. Lives in its own repo. |
+| [`certifieddata-verify`](python/certifieddata-verify/) (Python) | `pip install certifieddata-verify` | Python twin of the verifier: CDR v1, Croissant, manifests |
 | [`@certifieddata/sdk`](packages/sdk/) | `npm i @certifieddata/sdk` | Fetch + verify in one call |
 | [`@certifieddata/schema-gen`](packages/schema-gen/) | `npm i @certifieddata/schema-gen` | Dataset manifest scaffolding CLI |
 | [`@certifieddata/pii-scan`](packages/pii-scan/) | `npx @certifieddata/pii-scan <file>` | Scan CSV/JSON for PII patterns before synthetic generation. Local-only — no network calls. Now supports SARIF 2.1.0 output and sanitized handoff artifacts. |
@@ -130,7 +131,7 @@ Full workflow template: [`examples/ci-verify/verify-synthetic-data.yml`](example
 Certificates are signed with an Ed25519 private key held by CertifiedData.io infrastructure.
 The public key is published at `https://certifieddata.io/.well-known/signing-keys.json`.
 
-**Signing input:** `json-stable-stringify(stripUndefined(payload))` → UTF-8 bytes
+**Signing input:** RFC 8785 (JCS) canonical JSON of `payload` → UTF-8 bytes ([details](docs/canonicalization.md))
 
 Verification is fully offline once you have the manifest envelope and public key.
 
@@ -187,7 +188,7 @@ and [`docs/compliance.md`](docs/compliance.md) for a compliance crosswalk.
 
 ## Security
 
-Report vulnerabilities to **security@certifieddata.io** — see [SECURITY.md](SECURITY.md).
+Report vulnerabilities through GitHub private vulnerability reporting (Security tab → "Report a vulnerability") or the contact form at https://certifieddata.io/contact (choose "Security") — see [SECURITY.md](SECURITY.md).
 
 ---
 

@@ -24,29 +24,20 @@ if (!certId) {
   process.exit(1);
 }
 
-// ── Canonicalization (must match server implementation) ─────────────────────
-function stripUndefined(obj) {
-  if (obj === null || obj === undefined) return null;
-  if (Array.isArray(obj)) return obj.map(stripUndefined);
-  if (typeof obj === "object") {
-    const result = {};
-    for (const [k, v] of Object.entries(obj)) {
-      if (v !== undefined) result[k] = stripUndefined(v);
-    }
-    return result;
-  }
-  return obj;
+// ── Canonicalization: RFC 8785 (JCS), exactly what the server signs ─────────
+// JSON.stringify already serializes numbers and strings the way JCS requires;
+// JCS adds sorted keys (UTF-16 code-unit order, JavaScript's default sort) and no whitespace.
+function jcs(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map((v) => (v === undefined ? "null" : jcs(v))).join(",") + "]";
+  return "{" + Object.keys(value).sort()
+    .filter((k) => value[k] !== undefined)
+    .map((k) => JSON.stringify(k) + ":" + jcs(value[k]))
+    .join(",") + "}";
 }
 
 async function stableStringify(obj) {
-  // Use dynamic import so this works with pnpm workspace or npm install
-  try {
-    const mod = await import("json-stable-stringify");
-    return (mod.default ?? mod)(stripUndefined(obj));
-  } catch {
-    // Fallback: JSON.stringify with sorted keys (adequate for standard payloads)
-    return JSON.stringify(stripUndefined(obj), Object.keys(stripUndefined(obj)).sort());
-  }
+  return jcs(obj);
 }
 
 // ── Ed25519 verification ─────────────────────────────────────────────────────
@@ -111,8 +102,11 @@ if (!key) {
   process.exit(1);
 }
 
-if (key.status !== "active") {
-  console.error(`[certifieddata-verify] FAIL: signing key "${key_id}" is ${key.status}`);
+// signing-keys.v1 lists revoked keys in a top-level "revoked" array; older
+// documents used a per-key "status". Either one marks the key unusable.
+const revokedIds = (keysBody.revoked ?? []).map((r) => (typeof r === "string" ? r : r?.key_id));
+if (key.revoked_at || revokedIds.includes(key_id) || (key.status && key.status !== "active")) {
+  console.error(`[certifieddata-verify] FAIL: signing key "${key_id}" is revoked or inactive`);
   process.exit(1);
 }
 

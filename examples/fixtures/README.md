@@ -33,13 +33,13 @@ verification examples locally without hitting the CertifiedData API.
 
 ```
 signing_input = canonicalize(payload)
-             = json-stable-stringify(stripUndefined(payload))   // UTF-8 bytes
+             = JCS(payload)   // RFC 8785, UTF-8 bytes
 
 signature = Ed25519.sign(signing_input, private_key)
 ```
 
-Where `stripUndefined` removes any key whose value is `undefined` (recursively),
-and `json-stable-stringify` sorts object keys alphabetically at every level.
+Where `JCS` is RFC 8785, the JSON Canonicalization Scheme (sorted keys, no whitespace, ECMAScript
+number formatting). See [canonicalization](../../docs/canonicalization.md).
 
 For live certificates, fetch the public key from:
 ```

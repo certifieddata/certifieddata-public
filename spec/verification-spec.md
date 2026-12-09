@@ -31,7 +31,7 @@ Find the key with `key_id` matching `signature.key_id`. Reject if:
 
 Apply:
 ```
-json-stable-stringify(stripUndefined(payload)) → UTF-8 bytes
+RFC 8785 (JCS) canonical JSON of payload → UTF-8 bytes   (see ../docs/canonicalization.md)
 ```
 
 This produces the exact byte sequence that was signed.
@@ -49,10 +49,10 @@ const result = await verifyManifest(envelope, publicKeyPem);
 
 ### 5. Optionally: verify the dataset hash
 
-If you have the original dataset file, recompute its SHA-256 and compare against `payload.dataset_hash`:
+If you have the original dataset file, recompute its SHA-256 and compare against `payload.artifact_hash`:
 
 ```
-sha256:<hex> == payload.dataset_hash
+<hex> == payload.artifact_hash   (older certificates: "sha256:<hex>")
 ```
 
 A matching hash proves the exact file was the one certified.
@@ -86,3 +86,8 @@ What you do **not** need to trust:
 - Any badge widget output
 
 The cryptographic proof is in the manifest + public key. Everything else is convenience.
+
+## Dataset records and Croissant
+
+The same procedure, plus a sorted file list and manifest hash, applies to
+[Certified Dataset Records (CDR v1)](cdr-v1/README.md), including Croissant files that carry one.

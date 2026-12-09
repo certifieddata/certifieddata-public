@@ -39,7 +39,7 @@ The `payload` object follows the `certifieddata.cert.v1` JSON Schema:
   "schema_version": "certifieddata.cert.v1",
   "cert_id": "uuid",
   "issued_at": "2025-06-01T12:00:00.000Z",
-  "issuer": "CertifiedData.io",
+  "issuer": { "name": "Certified Data LLC", "environment": "production", "signing_key_id": "ed25519-prod-2025-02", "signature_alg": "Ed25519" },
   "environment": "production",
   "subject": {
     "dataset_name": "Customer Records — Synthetic",
@@ -74,7 +74,7 @@ The `payload` object follows the `certifieddata.cert.v1` JSON Schema:
 | `schema_version` | string | Always `"certifieddata.cert.v1"` |
 | `cert_id` | string (UUID) | Unique certificate identifier |
 | `issued_at` | string (ISO 8601) | Issuance timestamp |
-| `issuer` | string | Always `"CertifiedData.io"` |
+| `issuer` | object | `name` (`"Certified Data LLC"`), `environment`, `signing_key_id`, `signature_alg` |
 | `environment` | string | `"production"` or `"development"` |
 | `subject` | object | Dataset metadata |
 | `attestations` | string[] | What the certificate attests |
@@ -112,7 +112,7 @@ GET https://certifieddata.io/api/cert/{cert_id}/manifest
 
 1. **Fetch** the manifest envelope from `/api/cert/{id}/manifest`
 2. **Fetch** the public key from `/.well-known/signing-keys.json` matching `signature.key_id`
-3. **Canonicalize** `payload` using `json-stable-stringify` + UTF-8 encode (see [canonicalization.md](./canonicalization.md))
+3. **Canonicalize** `payload` with RFC 8785 (JCS) and UTF-8 encode (see [canonicalization.md](./canonicalization.md))
 4. **Verify** the Ed25519 signature: `verify(public_key, canonical_bytes, base64url_decode(signature.value))`
 5. **Check** `payload.hashes.payload_sha256` matches SHA-256 of the canonical bytes
 6. (Optional) **Check** `payload.hashes.datasets` against your local copies of the dataset files
@@ -136,7 +136,7 @@ GET https://certifieddata.io/.well-known/signing-keys.json
       "created_at": "2025-02-15T00:00:00Z"
     }
   ],
-  "issuer": "CertifiedData.io",
+  "issuer": { "name": "Certified Data LLC", "environment": "production", "signing_key_id": "ed25519-prod-2025-02", "signature_alg": "Ed25519" },
   "documentation": "https://certifieddata.io/security-and-certification-faq"
 }
 ```
@@ -156,5 +156,5 @@ The full JSON Schema for `cert.v1` is available at:
 
 - [Canonicalization](./canonicalization.md)
 - [Key Rotation](./key-rotation.md)
-- [`@certifieddata/verify` package](../packages/verify/)
+- [`@certifieddata/verify` on npm](https://www.npmjs.com/package/@certifieddata/verify) ([source](https://github.com/certifieddata/verify))
 - [Verification Framework (web)](https://certifieddata.io/verification-framework)

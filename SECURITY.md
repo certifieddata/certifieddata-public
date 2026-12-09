@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability in this SDK, **please do not open a public GitHub issue.**
 
-Email: **security@certifieddata.io**
+Report through: GitHub private vulnerability reporting (Security tab → "Report a vulnerability") or the contact form at https://certifieddata.io/contact (choose "Security")
 
 We will respond within 48 hours and work with you to confirm, fix, and coordinate disclosure.
 
@@ -17,8 +17,8 @@ This policy covers:
 - `@certifieddata/pii-scan` — local PII scanner (see also [packages/pii-scan/SECURITY.md](packages/pii-scan/SECURITY.md))
 
 **Out of scope:**
-- The CertifiedData.io web platform — report to security@certifieddata.io
-- Certificate issuance and signing infrastructure — report to security@certifieddata.io
+- The CertifiedData.io web platform — report as above
+- Certificate issuance and signing infrastructure — report as above
 - Third-party dependencies — report to respective maintainers
 
 ## Supported Versions

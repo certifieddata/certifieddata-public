@@ -1,113 +1,55 @@
-# Payload Canonicalization
+# Payload canonicalization
 
-Before signing or verifying a certificate, the payload must be serialized to a canonical byte sequence. This ensures that two implementations independently produce the same bytes from the same JSON object.
+Before a payload is signed or verified it is turned into one exact byte sequence, so that any two
+implementations get the same bytes from the same JSON.
 
----
-
-## Algorithm
+CertifiedData uses **[RFC 8785, the JSON Canonicalization Scheme (JCS)](https://www.rfc-editor.org/rfc/rfc8785)**,
+encoded as UTF-8. This is what production signs with (`canonicalize` on npm in the issuing service) and what
+every CertifiedData verifier checks against.
 
 ```
-canonical_bytes = UTF8_encode(json_stable_stringify(strip_undefined(payload)))
+canonical_bytes = UTF8( JCS(payload) )
+signature       = Ed25519_sign(private_key, canonical_bytes)
 ```
 
-### Step 1: Strip undefined / null values
+In short, JCS:
 
-Remove all keys whose value is `undefined` (or `null` if you want maximum compatibility). This prevents signed payloads from varying based on whether optional fields are omitted vs. explicitly set to `null`.
+- sorts object keys by their UTF-16 code units, at every level;
+- writes no whitespace;
+- writes numbers the way ECMAScript does (`1e21`, `0.1`, no trailing zeros), which is where hand-rolled
+  "sorted keys" code most often goes wrong;
+- escapes strings minimally.
 
-### Step 2: Stable JSON serialization
+Leave out a key rather than writing `null` if it has no value. A `null` that is present is signed like any
+other value.
 
-Serialize the object using **deterministic key ordering** (alphabetical, recursive). Do NOT use `JSON.stringify()` directly — its key order is insertion-order-dependent.
+## Libraries
 
-Use the [`json-stable-stringify`](https://www.npmjs.com/package/json-stable-stringify) package:
+| Language | Library |
+|---|---|
+| JavaScript / TypeScript | [`canonicalize`](https://www.npmjs.com/package/canonicalize), or `canonicalize()` from [`@certifieddata/verify`](https://www.npmjs.com/package/@certifieddata/verify) |
+| Python | [`rfc8785`](https://pypi.org/project/rfc8785/), used by [`certifieddata-verify`](../python/certifieddata-verify/) |
+| Go | `github.com/gowebpki/jcs` |
+| Java | `io.github.erdtman:java-json-canonicalization` |
 
-```bash
-npm install json-stable-stringify
+```ts
+import canonicalize from "canonicalize";
+const bytes = Buffer.from(canonicalize(payload)!, "utf8");
 ```
 
-```typescript
-import stableStringify from "json-stable-stringify";
-
-function stripUndefined(obj: unknown): unknown {
-  if (obj === null || obj === undefined) return undefined;
-  if (Array.isArray(obj)) return obj.map(stripUndefined).filter((v) => v !== undefined);
-  if (typeof obj === "object") {
-    return Object.fromEntries(
-      Object.entries(obj as Record<string, unknown>)
-        .filter(([, v]) => v !== undefined)
-        .map(([k, v]) => [k, stripUndefined(v)])
-    );
-  }
-  return obj;
-}
-
-function canonicalPayloadBytes(payload: unknown): Uint8Array {
-  const stripped = stripUndefined(payload);
-  const json = stableStringify(stripped) ?? "{}";
-  return new TextEncoder().encode(json);
-}
-```
-
-### Step 3: UTF-8 encode
-
-The resulting JSON string is encoded to `Uint8Array` using UTF-8. This byte sequence is what is passed to the Ed25519 signing or verification function.
-
----
-
-## Why not RFC 8785 (JCS)?
-
-RFC 8785 (JSON Canonicalization Scheme) is more rigorous but requires a dedicated library. The CertifiedData.io format uses `json-stable-stringify` because:
-
-- It is simpler to implement independently in any language
-- It is already the de facto standard for deterministic JSON in the JS/TS ecosystem
-- The public verification packages (`@certifieddata/verify`, Python verifier) implement this same algorithm
-
-If RFC 8785 compatibility is needed in a future schema version, it will be introduced with a new `schema_version` field value.
-
----
-
-## Reference Implementations
-
-**TypeScript** (`packages/verify/src/canon.ts`):
-```typescript
-import stableStringify from "json-stable-stringify";
-
-export function canonicalPayloadBytes(payload: unknown): Uint8Array {
-  const stripped = stripUndefined(payload);
-  const json = stableStringify(stripped) ?? "{}";
-  return new TextEncoder().encode(json);
-}
-```
-
-**Python** (`examples/python-verify/verify.py`):
 ```python
-import json
-
-def canonical_bytes(payload: dict) -> bytes:
-    def strip(v):
-        if isinstance(v, dict):
-            return {k: strip(val) for k, val in v.items() if val is not None}
-        if isinstance(v, list):
-            return [strip(i) for i in v]
-        return v
-    return json.dumps(strip(payload), sort_keys=True, separators=(',', ':')).encode('utf-8')
+import rfc8785
+data = rfc8785.dumps(payload)  # bytes
 ```
 
----
+## Earlier documentation
 
-## Verification Checklist
+Earlier versions of this page described `json-stable-stringify` and Python's `json.dumps(sort_keys=True)`.
+For most payloads those give the same bytes as JCS, but not for every number or string, so they are not a
+safe way to verify. Use a JCS library.
 
-When implementing your own verifier, confirm:
+## Test it
 
-- [ ] Keys are sorted alphabetically (not insertion order)
-- [ ] No `undefined` or `null` values remain in the payload
-- [ ] Output is a UTF-8 byte sequence (not a UTF-16 or base64 string)
-- [ ] The exact same bytes are produced server-side and client-side
-- [ ] You verify against the `payload` field of the manifest envelope, not the full envelope
-
----
-
-## See Also
-
-- [Manifest Format](./manifest-format.md)
-- [Key Rotation](./key-rotation.md)
-- [`@certifieddata/verify` package](../packages/verify/)
+The [CDR v1 test vectors](https://certifieddata.io/spec/cdr/v1#test-vectors) include
+`canonical-payload.txt`, the exact bytes that were signed for `valid.cdr.json`. If your implementation
+reproduces that file byte for byte, it canonicalizes correctly.

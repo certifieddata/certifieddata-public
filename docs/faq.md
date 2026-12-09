@@ -67,7 +67,7 @@ Ed25519 is supported natively in Node.js 12+, Python 3.6+ (`cryptography` librar
 ### How is the signature computed?
 
 ```
-1. canonical_bytes = UTF8(json_stable_stringify(strip_null(payload)))
+1. canonical_bytes = UTF8(JCS(payload))   # RFC 8785
 2. signature = Ed25519_sign(private_key, canonical_bytes)
 3. signature_b64url = base64url(signature)
 ```
@@ -96,7 +96,7 @@ def verify(envelope: dict, public_key_pem: str) -> bool:
     payload = envelope["payload"]
     sig_b64 = envelope["signature"]["value"]
     # Canonicalize
-    canonical = json.dumps(strip_none(payload), sort_keys=True, separators=(',', ':')).encode('utf-8')
+    canonical = rfc8785.dumps(payload)  # pip install rfc8785
     # Verify
     pub_key = load_pem_public_key(public_key_pem.encode())
     sig_bytes = base64.urlsafe_b64decode(sig_b64 + "==")
