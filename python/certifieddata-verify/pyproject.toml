@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "certifieddata-verify"
-version = "0.3.2"
+version = "0.3.3"
 description = "Verify CertifiedData certificates, Certified Dataset Records (CDR v1) and Croissant files that carry one. Offline, RFC 8785 + Ed25519."
 readme = "README.md"
 license = "MIT"

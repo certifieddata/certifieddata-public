@@ -78,7 +78,7 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
     """
     src = source or DEFAULT_KEYS_URL
     if re.match(r"^https?://", src):
-        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.2", "Accept": "application/json"})
+        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.3", "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https URL or user-supplied
             raw = json.loads(r.read().decode("utf-8"))
     else:
