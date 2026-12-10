@@ -18,8 +18,12 @@ cdr-verify dataset.cdr.json --dir ./data
 cdr-verify croissant.json
 ```
 
-Exit codes: `0` VALID, `1` INVALID, `2` UNKNOWN_KEY, `3` DATASET_MISMATCH, `4` MALFORMED. With several
-files, you get the worst result.
+Exit codes, the same as the npm verifier since 0.3.1: `0` VALID, `1` INVALID or DATASET_MISMATCH, `2` UNKNOWN_KEY,
+`3` MALFORMED, `64` usage error. With several files, you get the worst result. (0.2.0 used 3 for DATASET_MISMATCH
+and 4 for MALFORMED.)
+
+Files in the folder that the record does not list are named in a note but do not fail the check; add `--strict` to
+make them fail. Every result names the keys it trusted: a pass is only as good as where you got that keys file.
 
 By default only CertifiedData's published keys are trusted. Pass `--keys <file-or-url>` to trust another
 issuer. A record's own `issuer.keys_url` is never trusted automatically.
