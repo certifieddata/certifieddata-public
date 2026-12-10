@@ -8,7 +8,7 @@
   },
   "main": "dist/cli.js",
   "types": "dist/cli.d.ts",
-  "files": ["dist", "README.md"],
+  "files": ["dist", "!dist/*.test.*", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
@@ -22,9 +22,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@certifieddata/pii-scan": "workspace:*",
+    "@certifieddata/pii-scan": "workspace:^",
     "@certifieddata/verify": "^0.2.0",
-    "@certifieddata/sdk": "workspace:*"
+    "@certifieddata/sdk": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

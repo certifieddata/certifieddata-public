@@ -3,10 +3,11 @@ name: Publish npm packages
 # Publishes the packages that live in this repo, in dependency order.
 # The verifier (@certifieddata/verify) and @certifieddata/pii-scan publish from their own repos.
 #
-# Needs one repo secret, NPM_TOKEN: a granular npm automation token with
-# publish rights on the @certifieddata scope. After the first publish, each
-# package can be switched to npm trusted publishing (this workflow file) and
-# the token removed.
+# npm trusted publishing (OIDC): no npm token. Each package has a trusted
+# publisher on npmjs.com: repo certifieddata/certifieddata-public, workflow
+# publish-npm.yml, no environment. Provenance is attached automatically.
+# Bump the version in packages/<name>/package.json first; versions already on
+# npm are skipped.
 
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write   # npm provenance
+  id-token: write
 
 jobs:
   publish:
@@ -28,23 +29,25 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@latest && npm --version
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
           PACKAGES: ${{ inputs.packages }}
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::error::NPM_TOKEN secret is not set"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/packs"
           for p in $PACKAGES; do
             case "$p" in *[!a-z0-9-]*) echo "::error::bad package folder $p"; exit 1;; esac
             name=$(node -p "require('./packages/$p/package.json').name")
             ver=$(node -p "require('./packages/$p/package.json').version")
             if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver already published, skipping"; continue; fi
-            (cd "packages/$p" && pnpm publish --access public --no-git-checks)
+            # pnpm pack rewrites workspace: ranges; npm publish does the OIDC exchange.
+            (cd "packages/$p" && pnpm pack --pack-destination "$RUNNER_TEMP/packs")
+            npm publish "$RUNNER_TEMP/packs/$(echo "$name" | sed 's|^@||; s|/|-|')-$ver.tgz" --access public
           done

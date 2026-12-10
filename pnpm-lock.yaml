@@ -42,10 +42,10 @@ importers:
   packages/cli:
     dependencies:
       '@certifieddata/pii-scan':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../pii-scan
       '@certifieddata/sdk':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../sdk
       '@certifieddata/verify':
         specifier: ^0.2.0
@@ -61,7 +61,7 @@ importers:
   packages/embed:
     dependencies:
       '@certifieddata/badge-types':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../badge-types
     devDependencies:
       '@types/node':

@@ -24,7 +24,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@certifieddata/badge-types": "workspace:*"
+    "@certifieddata/badge-types": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
