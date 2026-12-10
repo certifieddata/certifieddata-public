@@ -9,6 +9,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## 2026-12-09
 
+- **npm 0.1.1 for badge-types, schemas, sdk, embed and cli.** `require()` works from CommonJS on Node 20.19+ /
+  22.12+ (each library's `exports` has a `default` condition). `sdk` and `cli` use `@certifieddata/verify` ^0.3.2.
+  `certifieddata verify` now also takes dataset records (`*.cdr.json`) and Croissant files carrying one, and runs
+  `cd-verify` for them, so the checks, wording (`--strict`, "every listed file", the trusted-keys line) and exit
+  codes match. `certifieddata --version` reads the version from package.json.
+
 - **One verifier.** The duplicate `packages/verify` is gone. `@certifieddata/sdk`, `@certifieddata/cli` and the
   examples now use [`@certifieddata/verify`](https://github.com/certifieddata/verify) 0.2.0 from npm, which has
   the manifest and bundle functions and uses RFC 8785, the canonicalization production signs with.

@@ -48,8 +48,8 @@ importers:
         specifier: workspace:^
         version: link:../sdk
       '@certifieddata/verify':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.2
+        version: 0.3.2
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
@@ -110,8 +110,8 @@ importers:
   packages/sdk:
     dependencies:
       '@certifieddata/verify':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.2
+        version: 0.3.2
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
@@ -124,6 +124,11 @@ packages:
 
   '@certifieddata/verify@0.2.0':
     resolution: {integrity: sha512-C9dt9PoucfLjOf7COlxfg8DYnZtVZKJYvSj7kU2Jp0vjAvckLLIi5Apmc6QkxeSqYxff/6IVt8CG/dzpq71cCA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  '@certifieddata/verify@0.3.2':
+    resolution: {integrity: sha512-93ec5dZerf4oxdS3ZWtuOiWjnqPq871ahYYkHCJVpJhLd5aElAifP6ZE6i7jWpPSdcuDxdFMyzHKhsYSwgG3fw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -586,6 +591,8 @@ packages:
 snapshots:
 
   '@certifieddata/verify@0.2.0': {}
+
+  '@certifieddata/verify@0.3.2': {}
 
   '@eslint-community/eslint-utils@4.9.1(eslint@9.39.4)':
     dependencies:

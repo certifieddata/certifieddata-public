@@ -7,8 +7,10 @@
  *   certifieddata generate <file|handoff>       open a generation workflow
  *                                               (web handoff — no raw data
  *                                               is transmitted)
- *   certifieddata verify <manifest|bundle>      verify a manifest or bundle
- *                                               offline
+ *   certifieddata verify <record|croissant|      verify a dataset record or a
+ *                         manifest|bundle>      Croissant file (same checks and
+ *                                               wording as cd-verify), or a
+ *                                               manifest or bundle offline
  *   certifieddata registry [--type T]           browse the public registry
  *
  * Privacy and IP posture:
@@ -16,12 +18,14 @@
  *   - generate never uploads file contents. It reads a handoff summary or
  *     computes one from a scan, then launches a browser at a public URL
  *     carrying only aggregate counts.
- *   - verify is fully offline against a locally-supplied key or bundle.
+ *   - verify checks everything on this machine. For dataset records it only
+ *     downloads CertifiedData's published keys when --keys is not given.
  *   - registry uses only the documented public API (SDK).
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import {
   scanContent,
@@ -34,11 +38,15 @@ import {
   verifyManifestFile,
   verifyBundleDirectory,
   verifyBundleZip,
+  isCdr,
+  isCroissantWithCdr,
   type ManifestVerifyResult as VerifyResult,
 } from "@certifieddata/verify";
 import { CertifiedDataClient } from "@certifieddata/sdk";
 
-const PACKAGE_VERSION = "0.1.0";
+const PACKAGE_VERSION: string = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"),
+).version;
 
 type Argv = string[];
 
@@ -78,8 +86,9 @@ Commands:
   generate <file|handoff>  Open the certified-synthetic generation workflow
                            via a web handoff. No file contents are uploaded
                            by this command.
-  verify <artifact>        Verify a manifest JSON or an unpacked / zipped
-                           certificate bundle, fully offline
+  verify <artifact>        Verify a dataset record (*.cdr.json), a Croissant
+                           file carrying one, a manifest JSON, or an
+                           unpacked / zipped certificate bundle
   registry                 Browse the public CertifiedData registry
   help                     Show this help
   version                  Print the CLI version
@@ -87,7 +96,9 @@ Commands:
 Run "certifieddata <command> --help" for command-specific flags.
 
 Privacy:
-  pii-scan and verify never make network calls. generate opens a browser but
+  pii-scan never makes network calls. verify checks everything locally; for
+  dataset records it fetches CertifiedData's published keys only when you do
+  not pass --keys (add --offline to forbid it). generate opens a browser but
   does not transmit file contents. Raw samples never leave your machine
   through this CLI.
 `.trim(),
@@ -342,18 +353,28 @@ async function runVerify(argv: Argv): Promise<number> {
       `
 certifieddata verify <artifact> [options]
 
-Verify a certificate offline. Supported artifact kinds:
+Dataset records and Croissant files (runs cd-verify from @certifieddata/verify,
+so the checks, wording and exit codes are the same):
+  <path>.cdr.json              Certified Dataset Record (CDR v1)
+  <path>.json                  Croissant file carrying a cdr:record
+  --dir <path>                 folder holding the files the record lists
+  --strict                     also fail on files the record does not list
+  --keys <path>                the issuer's public keys file to trust
+  --offline                    do not touch the network (use with --keys)
+  --json                       machine-readable output
+  Exit codes: 0 VALID, 1 INVALID or DATASET_MISMATCH, 2 UNKNOWN_KEY,
+  3 MALFORMED, 4 NETWORK, 64 USAGE. Spec: https://certifieddata.io/spec/cdr/v1
+
+Signed manifests and certificate bundles (fully offline):
   <path>.json                  signed manifest envelope
   <path>.zip                   zipped certificate bundle
   <path>/                      unpacked certificate bundle directory
-
-Options:
   --public-key <pem-path>      Override the public key PEM file
   --expected-key-id <id>       Assert the signature key_id matches
   --json                       Output the VerifyResult as JSON
+  Exit codes: 0 verified, 1 not verified, 2 usage.
 
-This command does not contact CertifiedData.io. For online revocation and
-signing-key discovery, use the @certifieddata/sdk package.
+For online revocation and signing-key discovery, use @certifieddata/sdk.
 `.trim(),
     );
     return 0;
@@ -372,6 +393,10 @@ signing-key discovery, use the @certifieddata/sdk package.
 
   let result: VerifyResult;
   const absPath = resolve(artifact);
+
+  if (artifact.endsWith(".json") && isDatasetRecord(absPath)) {
+    return runCdVerify(argv);
+  }
 
   if (artifact.endsWith(".zip")) {
     result = await verifyBundleZip(absPath, { expectedKeyId });
@@ -394,6 +419,31 @@ signing-key discovery, use the @certifieddata/sdk package.
     }
   }
   return result.verified ? 0 : 1;
+}
+
+/** A CDR record or a Croissant file that carries one (anything else is a manifest). */
+function isDatasetRecord(absPath: string): boolean {
+  if (absPath.endsWith(".cdr.json")) return true;
+  try {
+    const doc: unknown = JSON.parse(readFileSync(absPath, "utf8"));
+    return isCdr(doc) || isCroissantWithCdr(doc);
+  } catch {
+    return false;
+  }
+}
+
+/** Run @certifieddata/verify's own cd-verify so output and exit codes match it exactly. */
+function runCdVerify(argv: Argv): Promise<number> {
+  const verifyEntry = fileURLToPath(import.meta.resolve("@certifieddata/verify"));
+  const cdVerify = join(dirname(verifyEntry), "cli.js");
+  return new Promise((done) => {
+    const child = spawn(process.execPath, [cdVerify, ...argv], { stdio: "inherit" });
+    child.on("error", (err) => {
+      console.error(`verify: could not start cd-verify: ${err.message}`);
+      done(4);
+    });
+    child.on("close", (code) => done(code ?? 1));
+  });
 }
 
 // ── registry (public API only) ───────────────────────────────────────────────
