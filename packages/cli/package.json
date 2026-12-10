@@ -1,6 +1,6 @@
 {
   "name": "@certifieddata/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unified CertifiedData.io command-line — pii-scan, generate (handoff), verify",
   "type": "module",
   "bin": {
@@ -16,14 +16,14 @@
     "lint": "node -e \"process.exit(0)\""
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20"
   },
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@certifieddata/pii-scan": "workspace:^",
-    "@certifieddata/verify": "^0.2.0",
+    "@certifieddata/verify": "^0.3.2",
     "@certifieddata/sdk": "workspace:^"
   },
   "devDependencies": {
