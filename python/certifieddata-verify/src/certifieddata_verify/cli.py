@@ -28,6 +28,8 @@ exit codes (the worst result across all files):
   3   MALFORMED         not a readable record
   64  usage error
 
+A record signed by a key listed under revoked or retired is INVALID (1), not UNKNOWN_KEY.
+
 Spec: https://certifieddata.io/spec/cdr/v1"""
 
 

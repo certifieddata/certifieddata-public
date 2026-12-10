@@ -19,7 +19,8 @@ cdr-verify croissant.json
 ```
 
 Exit codes, the same as the npm verifier since 0.3.1: `0` VALID, `1` INVALID or DATASET_MISMATCH, `2` UNKNOWN_KEY,
-`3` MALFORMED, `64` usage error. With several files, you get the worst result. (0.2.0 used 3 for DATASET_MISMATCH
+`3` MALFORMED, `64` usage error. A record signed by a key listed under `revoked` or `retired` is INVALID (exit 1),
+not UNKNOWN_KEY. With several files, you get the worst result. (0.2.0 used 3 for DATASET_MISMATCH
 and 4 for MALFORMED.)
 
 Files in the folder that the record does not list are named in a note but do not fail the check; add `--strict` to

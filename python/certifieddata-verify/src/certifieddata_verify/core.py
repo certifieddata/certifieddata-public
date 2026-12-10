@@ -78,7 +78,7 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
     """
     src = source or DEFAULT_KEYS_URL
     if re.match(r"^https?://", src):
-        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.1", "Accept": "application/json"})
+        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.2", "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https URL or user-supplied
             raw = json.loads(r.read().decode("utf-8"))
     else:
@@ -89,7 +89,10 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
             raise ValueError(f"keys file not found: {src}. Pass --keys with the path to the issuer's public keys file (for example mykey.keys.json).") from None
     keys = []
     # Same rule as the npm verifier: a key listed under retired or revoked is no longer trusted.
-    revoked_ids = {k.get("key_id") if isinstance(k, dict) else k for k in (raw.get("revoked", []) or []) + (raw.get("retired", []) or [])}
+    via = {}
+    for field_name in ("retired", "revoked"):  # revoked wins if a key is in both
+        for k in raw.get(field_name, []) or []:
+            via[k.get("key_id") if isinstance(k, dict) else k] = field_name
     for k in raw.get("keys", []) or []:
         material = k.get("public_key") or k.get("public_key_pem") or k.get("public_key_raw_b64url")
         if not material or not k.get("key_id"):
@@ -98,7 +101,8 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
             "key_id": k["key_id"],
             "algorithm": str(k.get("algorithm", "ed25519")).lower(),
             "public_key": material,
-            "revoked_at": k.get("revoked_at") or ("revoked" if k["key_id"] in revoked_ids else None),
+            "revoked_at": k.get("revoked_at") or (f"listed in {via[k['key_id']]}[]" if k["key_id"] in via else None),
+            "revoked_via": "revoked" if k.get("revoked_at") else via.get(k["key_id"]),
         })
     return {"issuer": raw.get("issuer"), "keys": keys}
 
@@ -275,7 +279,7 @@ def verify_cdr(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
             unknown += 1
             continue
         if key.get("revoked_at"):
-            checks.append({"name": name, "result": "fail", "detail": f"key revoked ({key['revoked_at']})"})
+            checks.append({"name": name, "result": "fail", "detail": revoked_detail(key)})
             bad = True
             continue
         if key.get("algorithm", "ed25519") != "ed25519":
@@ -427,3 +431,10 @@ def verify_manifest(envelope: Dict[str, Any], public_key: str, expected_key_id: 
     if ok:
         return {"verified": True, "alg": "Ed25519", "key_id": sig.get("key_id")}
     return {"verified": False, "alg": "Ed25519", "key_id": sig.get("key_id"), "reason": "signature does not verify"}
+
+
+def revoked_detail(key):
+    """Wording for a key that is no longer trusted. Retired keys fail like revoked ones in this verifier."""
+    if key.get("revoked_via") == "retired":
+        return "key retired (listed in retired[]); this verifier fails records signed by retired keys, like revoked ones"
+    return f"key revoked ({key.get('revoked_at')})"
