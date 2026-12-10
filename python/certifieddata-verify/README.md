@@ -23,6 +23,9 @@ Exit codes, the same as the npm verifier since 0.3.1: `0` VALID, `1` INVALID or 
 not UNKNOWN_KEY. With several files, you get the worst result. (0.2.0 used 3 for DATASET_MISMATCH
 and 4 for MALFORMED.)
 
+Since 0.3.2 the text output is the same, line for line, as `cd-verify` from the npm package, and a test checks that on every
+test vector (`tests/test_cross_impl.py`). `--offline` is accepted too; with a local `--keys` file this tool never uses the network anyway.
+
 Files in the folder that the record does not list are named in a note but do not fail the check; add `--strict` to
 make them fail. Every result names the keys it trusted: a pass is only as good as where you got that keys file.
 
