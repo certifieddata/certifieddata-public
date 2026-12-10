@@ -21,7 +21,7 @@ from .core import (
     verify_manifest,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.1"
 __all__ = [
     "ASSURANCE_LEVELS", "CDR_ENVELOPE_VERSION", "CDR_NS", "CDR_PAYLOAD_VERSION",
     "canonical_bytes", "compute_manifest_sha256", "extract_cdr_from_croissant", "is_cdr",

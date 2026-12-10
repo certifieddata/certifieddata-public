@@ -78,14 +78,18 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
     """
     src = source or DEFAULT_KEYS_URL
     if re.match(r"^https?://", src):
-        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.2.0", "Accept": "application/json"})
+        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.1", "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https URL or user-supplied
             raw = json.loads(r.read().decode("utf-8"))
     else:
-        with open(src, "r", encoding="utf-8") as fh:
-            raw = json.load(fh)
+        try:
+            with open(src, "r", encoding="utf-8") as fh:
+                raw = json.load(fh)
+        except FileNotFoundError:
+            raise ValueError(f"keys file not found: {src}. Pass --keys with the path to the issuer's public keys file (for example mykey.keys.json).") from None
     keys = []
-    revoked_ids = {k.get("key_id") if isinstance(k, dict) else k for k in raw.get("revoked", []) or []}
+    # Same rule as the npm verifier: a key listed under retired or revoked is no longer trusted.
+    revoked_ids = {k.get("key_id") if isinstance(k, dict) else k for k in (raw.get("revoked", []) or []) + (raw.get("retired", []) or [])}
     for k in raw.get("keys", []) or []:
         material = k.get("public_key") or k.get("public_key_pem") or k.get("public_key_raw_b64url")
         if not material or not k.get("key_id"):
@@ -218,8 +222,19 @@ def _result(verdict: str, reason: str, p: Optional[Dict[str, Any]] = None) -> Di
     }
 
 
+def _list_folder(root: str) -> List[str]:
+    out = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if not x.startswith("."))
+        for n in files:
+            if not n.startswith("."):
+                out.append(os.path.relpath(os.path.join(d, n), root).replace(os.sep, "/"))
+    return sorted(out)
+
+
 def verify_cdr(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
-               extra_keys: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+               extra_keys: Optional[List[Dict[str, Any]]] = None, strict: bool = False,
+               ignore: Optional[List[str]] = None) -> Dict[str, Any]:
     """Verify a CDR v1 record. Returns a dict with ``verdict`` in
     VALID, INVALID, UNKNOWN_KEY, DATASET_MISMATCH or MALFORMED."""
     if not is_cdr(doc):
@@ -299,6 +314,13 @@ def verify_cdr(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
             ok = h == f["sha256"] and len(data) == f["size_bytes"]
             checks.append({"name": f"file {f['path']}", "result": "pass" if ok else "fail", **({} if ok else {"detail": f"sha256 {h}, {len(data)} bytes"})})
             mismatch = mismatch or not ok
+        listed = {f["path"] for f in p["files"]}
+        skip = {os.path.realpath(x) for x in (ignore or [])}
+        out["unlisted_files"] = [r for r in _list_folder(root) if r not in listed and not r.endswith(".cdr.json")
+                                 and os.path.realpath(os.path.join(root, *r.split("/"))) not in skip]
+        if out["unlisted_files"] and strict:
+            checks.append({"name": "unlisted files", "result": "fail", "detail": "not in the record: " + ", ".join(out["unlisted_files"])})
+            mismatch = True
     else:
         checks.append({"name": "files", "result": "skipped", "detail": "no folder given; only the record was checked"})
 
@@ -309,9 +331,10 @@ def verify_cdr(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
     elif p["assurance_level"] == "reviewed" and len(out["valid_signers"]) < 2:
         out.update(verdict="UNKNOWN_KEY", reason="a reviewed record needs a second, reviewer signature from a key you supplied")
     elif mismatch:
-        out.update(verdict="DATASET_MISMATCH", reason="one or more files do not match the record")
+        only_extra = all(c["result"] != "fail" or c["name"] == "unlisted files" for c in checks)
+        out.update(verdict="DATASET_MISMATCH", reason="the folder has files the record does not list (--strict)" if only_extra else "one or more files do not match the record")
     else:
-        out.update(verdict="VALID", reason="signature, manifest and every file match" if dir else "signature and manifest match (files not checked)")
+        out.update(verdict="VALID", reason="signature, manifest and every listed file match" if dir else "signature and manifest match (files not checked)")
     return out
 
 
@@ -339,7 +362,8 @@ def extract_cdr_from_croissant(doc: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def verify_croissant(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
-                     extra_keys: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+                     extra_keys: Optional[List[Dict[str, Any]]] = None, strict: bool = False,
+                     ignore: Optional[List[str]] = None) -> Dict[str, Any]:
     """Verify a Croissant file carrying ``cdr:record``: the signed record, then
     that every bound FileObject's sha256 and contentSize agree with it."""
     try:
@@ -348,7 +372,7 @@ def verify_croissant(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
         r = _result("MALFORMED", str(e))
         r["croissant"] = {"bound_files": [], "unbound_files": []}
         return r
-    result = verify_cdr(env, keys, dir=dir, extra_keys=extra_keys)
+    result = verify_cdr(env, keys, dir=dir, extra_keys=extra_keys, strict=strict, ignore=ignore)
     result["croissant"] = {"bound_files": [], "unbound_files": []}
     p = env["payload"]
     rec = _prop(doc, "record")

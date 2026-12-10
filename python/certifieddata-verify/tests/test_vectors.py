@@ -94,5 +94,55 @@ def test_cli_exit_codes():
     run = lambda *a: subprocess.run([sys.executable, "-m", "certifieddata_verify.cli", *a], capture_output=True, text=True)
     k = os.path.join(V, "keys.json")
     assert run(os.path.join(V, "data", "croissant.json"), "--keys", k).returncode == 0
-    assert run(os.path.join(V, "valid.cdr.json"), "--keys", k, "--dir", os.path.join(V, "tampered-data")).returncode == 3
+    assert run(os.path.join(V, "valid.cdr.json"), "--keys", k, "--dir", os.path.join(V, "tampered-data")).returncode == 1  # DATASET_MISMATCH, same as npm
     assert run(os.path.join(V, "valid.cdr.json"), os.path.join(V, "tampered-record.cdr.json"), "--keys", k, "--record-only").returncode == 1
+
+
+def _copy(tmp_path):
+    import shutil
+    shutil.copytree(os.path.join(V, "data"), tmp_path / "data")
+    os.remove(tmp_path / "data" / "croissant.json")
+    return tmp_path
+
+
+def test_unlisted_file_is_named_and_strict_fails(tmp_path):
+    from certifieddata_verify.core import load_keys, verify_cdr
+    d = _copy(tmp_path)
+    (d / "data" / "extra.csv").write_text("a\n")
+    rec = json.load(open(os.path.join(V, "valid.cdr.json")))
+    keys = load_keys(os.path.join(V, "keys.json"))
+    r = verify_cdr(rec, keys, dir=str(d / "data"))
+    assert r["verdict"] == "VALID" and r["unlisted_files"] == ["extra.csv"]
+    assert r["reason"] == "signature, manifest and every listed file match"
+    assert verify_cdr(rec, keys, dir=str(d / "data"), strict=True)["verdict"] == "DATASET_MISMATCH"
+
+
+def test_cli_names_keys_and_trust_and_unlisted(tmp_path):
+    d = _copy(tmp_path)
+    (d / "data" / "extra.csv").write_text("a\n")
+    k = os.path.join(V, "keys.json")
+    run = lambda *a: subprocess.run([sys.executable, "-m", "certifieddata_verify.cli", *a], capture_output=True, text=True)
+    r = run(os.path.join(V, "valid.cdr.json"), "--keys", k, "--dir", str(d / "data"))
+    assert r.returncode == 0
+    assert f"keys from   {os.path.abspath(k)}" in r.stdout
+    assert "Trust comes from where you got that keys file" in r.stdout
+    assert "extra.csv" in r.stdout and "--strict" in r.stdout
+    assert run(os.path.join(V, "valid.cdr.json"), "--keys", k, "--dir", str(d / "data"), "--strict").returncode == 1
+
+
+def test_missing_keys_file_is_friendly_and_help_lists_codes():
+    run = lambda *a: subprocess.run([sys.executable, "-m", "certifieddata_verify.cli", *a], capture_output=True, text=True)
+    r = run(os.path.join(V, "valid.cdr.json"), "--keys", "/nonexistent/keys.json")
+    assert r.returncode == 2 and "keys file not found" in r.stderr and "Traceback" not in r.stderr
+    h = run("--help").stdout
+    for w in ("DATASET_MISMATCH", "UNKNOWN_KEY", "MALFORMED", "fingerprinted", "attested", "generated", "reviewed"):
+        assert w in h
+
+
+def test_retired_key_fails_like_npm(tmp_path):
+    from certifieddata_verify.core import load_keys, verify_cdr
+    kd = json.load(open(os.path.join(V, "keys.json")))
+    kd["retired"] = [kd["keys"][0]["key_id"]]
+    (tmp_path / "k.json").write_text(json.dumps(kd))
+    rec = json.load(open(os.path.join(V, "valid.cdr.json")))
+    assert verify_cdr(rec, load_keys(str(tmp_path / "k.json")))["verdict"] == "INVALID"
