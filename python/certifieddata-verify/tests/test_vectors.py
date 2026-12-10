@@ -146,3 +146,24 @@ def test_retired_key_fails_like_npm(tmp_path):
     (tmp_path / "k.json").write_text(json.dumps(kd))
     rec = json.load(open(os.path.join(V, "valid.cdr.json")))
     assert verify_cdr(rec, load_keys(str(tmp_path / "k.json")))["verdict"] == "INVALID"
+
+
+def _keys_with(tmp_path, field):
+    k = read("keys.json")
+    k[field] = [k["keys"][0]["key_id"]]
+    p = tmp_path / f"keys-{field}.json"
+    p.write_text(json.dumps(k))
+    return str(p)
+
+
+def test_retired_key_says_retired_and_exits_1(tmp_path):
+    p = _keys_with(tmp_path, "retired")
+    r = verify_cdr(read("valid.cdr.json"), load_keys(p))
+    assert r["verdict"] == "INVALID"
+    detail = " ".join(c.get("detail") or "" for c in r["checks"])
+    assert "key retired (listed in retired[]); this verifier fails records signed by retired keys, like revoked ones" in detail
+    assert "key revoked" not in detail
+    run = lambda *a: subprocess.run([sys.executable, "-m", "certifieddata_verify.cli", *a], capture_output=True, text=True)
+    for field in ("retired", "revoked"):
+        assert run(os.path.join(V, "valid.cdr.json"), "--keys", _keys_with(tmp_path, field), "--record-only").returncode == 1
+    assert "revoked or retired is INVALID (1)" in run("--help").stdout

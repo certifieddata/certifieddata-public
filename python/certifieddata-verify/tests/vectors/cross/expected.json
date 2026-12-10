@@ -1,0 +1,161 @@
+[
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json"
+    ],
+    "exit": 0,
+    "stdout": "✓ VALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    signature, manifest and every listed file match\n    Trust comes from where you got that keys file. This check can't tell you whether the signer is who they say.\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json",
+      "--offline"
+    ],
+    "exit": 0,
+    "stdout": "✓ VALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    signature, manifest and every listed file match\n    Trust comes from where you got that keys file. This check can't tell you whether the signer is who they say.\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json",
+      "--strict"
+    ],
+    "exit": 1,
+    "stdout": "✗ DATASET_MISMATCH  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    FAIL unlisted files  (not in the record: croissant.json)\n    the folder has files the record does not list (--strict)\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "tampered-data",
+      "--keys",
+      "keys.json"
+    ],
+    "exit": 1,
+    "stdout": "✗ DATASET_MISMATCH  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    FAIL file transactions.csv  (sha256 ff1bec186e4f44ad0e95e0c7e666ece293152feec3dab53556c93d868c2a71a1, 621 bytes)\n    one or more files do not match the record\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "tampered-record.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json"
+    ],
+    "exit": 1,
+    "stdout": "✗ INVALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    FAIL signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    a signature did not verify\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "unsorted-files.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json"
+    ],
+    "exit": 3,
+    "stdout": "✗ MALFORMED  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    keys from   <VECTORS>/keys.json\n    FAIL schema  (files must be sorted by path with no duplicates (transactions.csv then datasheet.txt))\n    files must be sorted by path with no duplicates (transactions.csv then datasheet.txt)\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "data/croissant.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json"
+    ],
+    "exit": 0,
+    "stdout": "✓ VALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    ok   croissant cdr:recordId\n    ok   croissant cdr:manifestSha256\n    ok   croissant cdr:assuranceLevel\n    ok   croissant datasheet.txt\n    ok   croissant transactions.csv\n    signature, manifest and every listed file match\n    Trust comes from where you got that keys file. This check can't tell you whether the signer is who they say.\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "data/croissant.json",
+      "--dir",
+      "tampered-data",
+      "--keys",
+      "keys.json",
+      "--offline"
+    ],
+    "exit": 1,
+    "stdout": "✗ DATASET_MISMATCH  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    FAIL file transactions.csv  (sha256 ff1bec186e4f44ad0e95e0c7e666ece293152feec3dab53556c93d868c2a71a1, 621 bytes)\n    ok   croissant cdr:recordId\n    ok   croissant cdr:manifestSha256\n    ok   croissant cdr:assuranceLevel\n    ok   croissant datasheet.txt\n    ok   croissant transactions.csv\n    one or more files do not match the record\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "croissant-hash-mismatch.json",
+      "--dir",
+      "data",
+      "--keys",
+      "keys.json"
+    ],
+    "exit": 1,
+    "stdout": "✗ INVALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    signed by   cdr-test-vector-2026-12\n    keys from   <VECTORS>/keys.json\n    ok   schema\n    ok   manifest_sha256\n    ok   signature cdr-test-vector-2026-12\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    ok   croissant cdr:recordId\n    ok   croissant cdr:manifestSha256\n    ok   croissant cdr:assuranceLevel\n    ok   croissant datasheet.txt\n    FAIL croissant transactions.csv  (sha256 0000000000000000000000000000000000000000000000000000000000000000 vs signed eced74e0c8c6720eba5c6a984ff9c9368737aef9b1aea74ad63b90915ff39507)\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    the Croissant metadata disagrees with the signed record\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "prod-keys.json"
+    ],
+    "exit": 2,
+    "stdout": "? UNKNOWN_KEY  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    keys from   <VECTORS>/prod-keys.json\n    ok   schema\n    ok   manifest_sha256\n    skip signature cdr-test-vector-2026-12  (key not in any keys document supplied)\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    no signature from a known key\n    Trust comes from where you got that keys file. This check can't tell you whether the signer is who they say.\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "cross/keys-retired.json"
+    ],
+    "exit": 1,
+    "stdout": "✗ INVALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    keys from   <VECTORS>/cross/keys-retired.json\n    ok   schema\n    ok   manifest_sha256\n    FAIL signature cdr-test-vector-2026-12  (key retired (listed in retired[]); this verifier fails records signed by retired keys, like revoked ones)\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    a signature did not verify\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "cross/keys-revoked.json"
+    ],
+    "exit": 1,
+    "stdout": "✗ INVALID  record 6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40\n    dataset     tiny-card-transactions@1.0.0\n    assurance   generated\n    issuer      CDR test vectors (not a real issuer)\n    keys from   <VECTORS>/cross/keys-revoked.json\n    ok   schema\n    ok   manifest_sha256\n    FAIL signature cdr-test-vector-2026-12  (key revoked (listed in revoked[]))\n    ok   file datasheet.txt\n    ok   file transactions.csv\n    note: 1 file in the folder is not in the record and was not checked: croissant.json (--strict fails on this)\n    a signature did not verify\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "valid.cdr.json",
+      "--dir",
+      "data",
+      "--keys",
+      "missing.keys.json"
+    ],
+    "exit": 2,
+    "stdout": "",
+    "stderr": "✗ ERROR  keys file not found: missing.keys.json. Pass --keys with the path to the issuer's public keys file (for example mykey.keys.json).\n"
+  }
+]

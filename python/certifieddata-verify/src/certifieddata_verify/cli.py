@@ -28,6 +28,8 @@ exit codes (the worst result across all files):
   3   MALFORMED         not a readable record
   64  usage error
 
+A record signed by a key listed under revoked or retired is INVALID (1), not UNKNOWN_KEY.
+
 Spec: https://certifieddata.io/spec/cdr/v1"""
 
 
@@ -48,14 +50,19 @@ def main(argv=None) -> int:
                     "Files in it that the record does not list are named in a note.")
     ap.add_argument("--strict", action="store_true", help="also fail when the folder has files the record does not list")
     ap.add_argument("--record-only", action="store_true", help="check signature and manifest only, not the files")
+    ap.add_argument("--offline", action="store_true", help="do not touch the network (use with --keys). "
+                    "Accepted for parity with the npm verifier; with a local --keys file this tool is already offline.")
     ap.add_argument("--json", action="store_true", help="print JSON results")
     a = ap.parse_args(argv)
+    if a.offline and (not a.keys or a.keys.startswith(("http://", "https://"))):
+        print("✗ ERROR  no keys to check against offline. Pass --keys <keys.json> with the issuer's public keys file.", file=sys.stderr)
+        return 2
 
     source = os.path.abspath(a.keys) if a.keys and not a.keys.startswith(("http://", "https://")) else (a.keys or f"CertifiedData's published keys, {DEFAULT_KEYS_URL}")
     try:
         keys = load_keys(a.keys)
     except (ValueError, OSError) as e:
-        print(f"ERROR  {e}", file=sys.stderr)
+        print(f"✗ ERROR  {e}", file=sys.stderr)
         return 2
     worst = "VALID"
     results = []
@@ -80,22 +87,42 @@ def main(argv=None) -> int:
         if RANK[r["verdict"]] > RANK[worst]:
             worst = r["verdict"]
         if not a.json:
-            lvl = f" [{r.get('assurance_level')}]" if r.get("assurance_level") else ""
-            print(f"{r['verdict']}{lvl}  {path}  {r.get('reason', '')}")
-            if r.get("valid_signers"):
-                print(f"    signed by   {', '.join(r['valid_signers'])}")
-            print(f"    keys from   {source}")
-            for c in r.get("checks", []):
-                if c["result"] != "pass":
-                    print(f"    {c['result']:<7} {c['name']}  {c.get('detail', '')}")
-            extra = r.get("unlisted_files") or []
-            if extra and not any(c["name"] == "unlisted files" for c in r.get("checks", [])):
-                print(f"    note: {len(extra)} file{'s' if len(extra) != 1 else ''} in the folder not in the record, not checked: {', '.join(extra)} (--strict fails on this)")
-            if r["verdict"] in ("VALID", "UNKNOWN_KEY"):
-                print("    Trust comes from where you got that keys file. This check can't tell you whether the signer is who they say.")
+            sys.stdout.write(format_record(r))
     if a.json:
         print(json.dumps(results if len(results) > 1 else results[0], indent=2))
     return EXIT[worst]
+
+
+def format_record(r: dict) -> str:
+    """Same text as the npm verifier's formatRecord (no colour)."""
+    v = r["verdict"]
+    head = "✓ VALID" if v == "VALID" else ("? UNKNOWN_KEY" if v == "UNKNOWN_KEY" else f"✗ {v}")
+    lines = [f"{head}  record {r.get('record_id') or '(unknown)'}"]
+    if r.get("dataset"):
+        lines.append(f"    dataset     {r['dataset']}")
+    if r.get("assurance_level"):
+        lines.append(f"    assurance   {r['assurance_level']}")
+    if r.get("issuer"):
+        lines.append(f"    issuer      {r['issuer']}")
+    if r.get("valid_signers"):
+        lines.append(f"    signed by   {', '.join(r['valid_signers'])}")
+    if r.get("trusted_keys"):
+        lines.append(f"    keys from   {r['trusted_keys']}")
+    for c in r.get("checks", []):
+        mark = "ok  " if c["result"] == "pass" else ("skip" if c["result"] == "skipped" else "FAIL")
+        lines.append(f"    {mark} {c['name']}" + (f"  ({c['detail']})" if c.get("detail") else ""))
+    unbound = (r.get("croissant") or {}).get("unbound_files") or []
+    if unbound:
+        lines.append(f"    note: Croissant entries not covered by the record: {', '.join(unbound)}")
+    extra = r.get("unlisted_files") or []
+    if extra and not any(c["name"] == "unlisted files" for c in r.get("checks", [])):
+        one = len(extra) == 1
+        lines.append(f"    note: {len(extra)} file{'' if one else 's'} in the folder {'is' if one else 'are'} not in the record and "
+                     f"{'was' if one else 'were'} not checked: {', '.join(extra)} (--strict fails on this)")
+    lines.append(f"    {r.get('reason', '')}")
+    if r.get("trusted_keys") and v in ("VALID", "UNKNOWN_KEY"):
+        lines.append("    Trust comes from where you got that keys file. This check can't tell you whether the signer is who they say.")
+    return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":
