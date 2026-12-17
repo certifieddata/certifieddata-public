@@ -100,3 +100,7 @@ Do not open a public issue for security vulnerabilities. Use GitHub private vuln
 ## License
 
 All contributions to this repository are licensed under the MIT License. By submitting a PR, you agree that your contribution will be licensed under the same terms.
+
+## Public denylist
+
+CI runs `node scripts/check-public-denylist.mjs`, which fails if any tracked file contains a term from the public-boundary denylist. Terms are stored only as SHA-256 hashes in `scripts/public-denylist.hashes.json`. Run the check locally before opening a PR.
