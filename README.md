@@ -1,5 +1,10 @@
 # certifieddata-public
 
+## Direction: agent acquisition and independent verification
+
+The public toolkit supports agent and human adoption through discoverable APIs, reproducible integrations and free independent verification. Roadmap: link the existing SDK, OpenAPI, conformance vectors and examples; distinguish local verification, hosted issuance, demo and production capabilities. Open formats should support independent implementers rather than require a single hosted issuer. See [agent commerce SDK](https://github.com/certifieddata/certifieddata-agent-commerce-public).
+
+
 Developer toolkit for [CertifiedData.io](https://certifieddata.io): detect PII locally, certify data, and verify certificates independently, with no account needed to verify.
 
 ## Start here
