@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## 2026-12-19
+
+- **Python `certifieddata-verify` 0.3.4: signing-key product scope.** Mirrors `@certifieddata/verify`. A registry key whose id
+  starts with `cdm-evidence-` (case-insensitive) may sign only `portable_evidence`, `cdm_receipts` and `cdm_dataset_records`; a
+  `products` list cannot widen it. Any other key may sign the products it lists, or `certificates`, `decisions` and `datasets`
+  when it lists none. A dataset record signature is accepted when the key may sign `datasets` or `cdm_dataset_records`;
+  otherwise that signature check fails. Revocation is still reported first. New helpers: `is_cdm_evidence_key_id`,
+  `products_for_key`, `key_may_sign`.
+
 ## 2026-12-09
 
 - **npm 0.1.1 for badge-types, schemas, sdk, embed and cli.** `require()` works from CommonJS on Node 20.19+ /

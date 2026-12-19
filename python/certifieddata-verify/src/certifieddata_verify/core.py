@@ -69,6 +69,34 @@ def verify_ed25519(message: bytes, signature: str, public_key: str) -> bool:
         return False
 
 
+# ── key scope ─────────────────────────────────────────────────────────────
+# Mirrors the npm verifier (src/keys.ts). A key id starting with "cdm-evidence-"
+# (case-insensitive) may sign only the CDM products and an explicit `products`
+# list cannot widen it. Any other key may sign the products it lists, or the core
+# products when it lists none.
+CDM_EVIDENCE_KEY_ID_PREFIX = "cdm-evidence-"
+CORE_SIGNING_KEY_PRODUCTS = ("certificates", "decisions", "datasets")
+CDM_EVIDENCE_KEY_PRODUCTS = ("portable_evidence", "cdm_receipts", "cdm_dataset_records")
+
+
+def is_cdm_evidence_key_id(key_id: Optional[str]) -> bool:
+    return (key_id or "").strip().lower().startswith(CDM_EVIDENCE_KEY_ID_PREFIX)
+
+
+def products_for_key(key: Dict[str, Any]) -> List[str]:
+    """Products a registry key may sign."""
+    if is_cdm_evidence_key_id(key.get("key_id")):
+        return list(CDM_EVIDENCE_KEY_PRODUCTS)
+    products = key.get("products")
+    if isinstance(products, list) and len(products) > 0:
+        return list(products)
+    return list(CORE_SIGNING_KEY_PRODUCTS)
+
+
+def key_may_sign(key: Dict[str, Any], product: str) -> bool:
+    return product in products_for_key(key)
+
+
 # ── keys ──────────────────────────────────────────────────────────────────
 def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
     """Load a signing-keys document from a file path or URL (default: CertifiedData's published keys).
@@ -78,7 +106,7 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
     """
     src = source or DEFAULT_KEYS_URL
     if re.match(r"^https?://", src):
-        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.3", "Accept": "application/json"})
+        req = urllib.request.Request(src, headers={"User-Agent": "certifieddata-verify-python/0.3.4", "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https URL or user-supplied
             raw = json.loads(r.read().decode("utf-8"))
     else:
@@ -103,6 +131,7 @@ def load_keys(source: Optional[str] = None) -> Dict[str, Any]:
             "public_key": material,
             "revoked_at": k.get("revoked_at") or (f"listed in {via[k['key_id']]}[]" if k["key_id"] in via else None),
             "revoked_via": "revoked" if k.get("revoked_at") else via.get(k["key_id"]),
+            **({"products": [p for p in k["products"] if isinstance(p, str)]} if isinstance(k.get("products"), list) else {}),
         })
     return {"issuer": raw.get("issuer"), "keys": keys}
 
@@ -284,6 +313,10 @@ def verify_cdr(doc: Any, keys: Dict[str, Any], dir: Optional[str] = None,
             continue
         if key.get("algorithm", "ed25519") != "ed25519":
             checks.append({"name": name, "result": "fail", "detail": f"key algorithm {key['algorithm']}"})
+            bad = True
+            continue
+        if not key_may_sign(key, "datasets") and not key_may_sign(key, "cdm_dataset_records"):
+            checks.append({"name": name, "result": "fail", "detail": f"key {s['key_id']} is not scoped for dataset records"})
             bad = True
             continue
         try:
